@@ -1,75 +1,113 @@
-# Notify Hub – jedna notifikační služba pro Home Assistant
+# Notify Hub – one notification service for Home Assistant
 
-Automatizace posílají zprávu jen s **tématem** a **prioritou**. Komu a na které zařízení dorazí, se nastavuje v panelu **Notify Hub** v postranním menu: příjemci (Marek, Stáňa…) → jejich zařízení (telefon, hodinky, PC, TV, Telegram…) → pravidla.
+Automations send a message with just a **topic** and a **priority**. Who gets it, and on which device, is decided in the **Notify Hub** panel in the sidebar: recipients (people) → their devices (phone, watch, PC, TV, Telegram…) → per-device rules.
 
-Vyměníš telefon? Změníš ho na jednom místě a všechny automatizace jedou dál.
+New phone? Change it in one place and every automation keeps working.
 
-## Instalace
+![Recipients](docs/recipients.png)
 
-**HACS:** HACS → tři tečky → *Custom repositories* → URL tohoto repa, kategorie *Integration* → nainstalovat → restart HA.
+> The panel UI is currently in Czech. English localization is planned.
 
-**Ručně:** zkopíruj `custom_components/notify_hub` do `/config/custom_components/` a restartuj HA.
+## Features
 
-Pak *Nastavení → Zařízení a služby → Přidat integraci → Notify Hub*. V menu se objeví panel **Notify Hub** (jen pro administrátory). Při prvním spuštění se z každé osoby v HA (`person.*`) vytvoří příjemce – stačí mu přidat zařízení.
+- **Recipients** linked to `person.*` entities, so routing can depend on who is home.
+- **Devices** per recipient: any `notify.*` service or notify entity, each with a minimum priority, a condition (always / home / away / entity is on), quiet hours and per-topic opt-out.
+- **Topics** with a routing matrix (always / home only / away only / never per recipient), a default priority, quiet-hours behaviour and throttling.
+- **Priorities** `low` / `normal` / `high` / `critical`, translated to each platform (iOS interruption level, Android notification channel). Critical messages always get through.
+- **Quiet hours** with a persistent queue: deferred messages are delivered when quiet hours end, even across restarts.
+- **Delivery history** showing, for every device, whether the message was delivered, deferred or skipped, and why.
+- **Mute switch** per recipient, usable from dashboards and automations (e.g. "sleep mode").
 
-## Použití v automatizaci
+## Installation
+
+**HACS:** HACS → three dots → *Custom repositories* → URL of this repository, category *Integration* → install → restart Home Assistant.
+
+**Manual:** copy `custom_components/notify_hub` into `/config/custom_components/` and restart Home Assistant.
+
+Then go to *Settings → Devices & services → Add integration → Notify Hub*. A **Notify Hub** panel appears in the sidebar (admins only). On first start, a recipient is created for every `person.*` in Home Assistant, so you only need to add their devices.
+
+Requires Home Assistant 2025.6 or newer.
+
+## Usage in automations
 
 ```yaml
 action: notify_hub.send
 data:
-  topic: benzin                 # ID tématu z panelu
-  title: "Benzín zlevnil: 41,90 Kč"
-  message: "Tank ONO Kralupy (4,2 km)"
-  # volitelné:
-  priority: high                # low | normal | high | critical – přebije téma
-  to: [marek]                   # jen vybraným příjemcům (přebije i „Nikdy“ v matici)
-  tag: benzin                   # nová zpráva nahradí starou, omezení četnosti per tag
-  data:                         # předá se companion appce (actions, url, image…)
-    clickAction: /lovelace/benzin
+  topic: fuel                   # topic ID from the panel
+  title: "Fuel dropped: 41.90 CZK"
+  message: "Tank ONO Kralupy (4.2 km)"
+  # optional:
+  priority: high                # low | normal | high | critical – overrides the topic
+  to: [alex]                    # only these recipients (overrides "never" in the matrix)
+  tag: fuel                     # a new message replaces the old one; throttling is per tag
+  data:                         # passed to the companion app (actions, url, image…)
+    clickAction: /lovelace/fuel
 ```
 
-Akce vrací odpověď (`response_variable`) s výsledkem pro každé zařízení.
+The action returns a response (`response_variable`) with the result for every device. Unknown topics are delivered like the built-in *General* topic, so a typo never silently drops a message.
 
-Kde UI nabízí notify entitu, jde vybrat i **`notify.domov`** – pošle zprávu jako téma *Obecné*.
+Wherever the UI lets you pick a notify entity, you can also choose **`notify.domov`**, which sends through the hub as the *General* topic.
 
-## Jak se rozhoduje
+## Configuration in the panel
 
-1. **Téma** určí příjemce: *Vždy / Jen doma / Jen pryč / Nikdy* (podle `person.*`).
-2. **Ztlumený příjemce** nedostane nic kromě kritických zpráv.
-3. Každé **zařízení** má minimální prioritu, podmínku (vždy / doma / pryč / entita zapnutá), tiché hodiny a vypnutá témata.
-4. V tichých hodinách se zpráva podle tématu **odloží do konce tichých hodin**, zahodí, nebo pošle hned.
-5. **Omezení četnosti** tématu: nejvýš 1 zpráva za N minut (zvlášť pro každý `tag`).
-6. **Kritická** priorita projde vždy – přes ztlumení, tiché hodiny i omezení.
+### Recipients and devices
 
-Priorita se překládá podle platformy zařízení:
+Each recipient has a row with presence, devices, active topics, the last message and a mute switch. Open a recipient to manage their devices and send a test message to any of them.
 
-| | nízká | běžná | vysoká | kritická |
+![Recipient detail](docs/recipient-detail.png)
+
+![Device rules](docs/device-dialog.png)
+
+### Topics
+
+The routing matrix decides who gets which topic. Changes are saved immediately, and every topic has a button that sends a test message through the full routing.
+
+![Topics](docs/topics.png)
+
+### History
+
+Every message, with the outcome and the reason for each device. This is where you look when someone asks "why didn't I get that?".
+
+![History](docs/history.png)
+
+## How routing works
+
+1. The **topic** selects recipients: *always / home only / away only / never* (based on `person.*`).
+2. A **muted recipient** receives nothing except critical messages.
+3. Each **device** checks its minimum priority, its condition (always / home / away / entity on), quiet hours and disabled topics.
+4. During quiet hours, the topic decides whether the message is **deferred until quiet hours end**, dropped, or sent anyway.
+5. **Throttling**: at most one message per topic per N minutes, counted separately for each `tag`.
+6. **Critical** priority always gets through: mute, quiet hours and throttling are ignored.
+
+Priority is translated per device platform:
+
+| | low | normal | high | critical |
 |---|---|---|---|---|
-| Android | kanál „Notify Hub – nízká“ | kanál „Notify Hub“ | kanál „– vysoká“, `priority: high`, `ttl: 0` | `channel: alarm_stream` |
-| iOS | `passive` | `active` | `time-sensitive` | `critical` + zvuk |
-| jiné | jen text | | | |
+| Android | channel "Notify Hub – nízká" | channel "Notify Hub" | channel "Notify Hub – vysoká", `priority: high`, `ttl: 0` | `channel: alarm_stream` |
+| iOS | `passive` | `active` | `time-sensitive` | `critical` + sound |
+| Other | text only | | | |
 
-Kanály na Androidu si můžeš doladit (zvuk, vibrace) v nastavení companion appky.
+You can fine-tune the Android channels (sound, vibration) in the companion app settings.
 
-## Entity
+## Entities
 
-| Entita | |
+| Entity | |
 |---|---|
-| `notify.domov` | odeslání přes hub (téma Obecné) |
-| `switch.notify_hub_ztlumit_<příjemce>` | ztlumení příjemce – hodí se do automatizace „spánek“ |
-| `sensor.notify_hub_posledni_zprava` | čas poslední zprávy, atributy: titulek, téma, komu odešla |
-| `sensor.notify_hub_odlozene_zpravy` | počet zpráv čekajících na konec tichých hodin |
+| `notify.domov` | send through the hub (General topic) |
+| `switch.notify_hub_ztlumit_<recipient>` | mute a recipient |
+| `sensor.notify_hub_posledni_zprava` | time of the last message; attributes: title, topic, devices it was sent to |
+| `sensor.notify_hub_odlozene_zpravy` | number of messages waiting for quiet hours to end |
 
-Při každé zprávě se vystřelí událost `notify_hub_sent`.
+A `notify_hub_sent` event is fired for every message.
 
-## Historie
-
-Záložka **Historie** ukazuje u každé zprávy, na které zařízení dorazila a proč jinam ne („priorita nízká < vysoká“, „Stáňa je pryč“, „tiché hodiny → do 07:00“…). Uchovává se posledních 150 zpráv.
-
-## Testy
+## Development
 
 ```bash
-python3 -m pytest tests/test_router.py          # logika směrování, bez HA
+python3 -m pytest tests/test_router.py          # routing logic, no Home Assistant needed
 pip install pytest-homeassistant-custom-component
-python3 -m pytest                                # vč. integračních testů proti HA
+python3 -m pytest                                # including integration tests against Home Assistant
 ```
+
+## License
+
+MIT
