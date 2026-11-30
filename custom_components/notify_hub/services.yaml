@@ -1,0 +1,34 @@
+send:
+  fields:
+    message:
+      required: true
+      example: "Tank ONO Kralupy (4,2 km)"
+      selector:
+        text:
+          multiline: true
+    title:
+      example: "Benzín zlevnil: 41,90 Kč"
+      selector:
+        text:
+    topic:
+      example: benzin
+      default: obecne
+      selector:
+        text:
+    priority:
+      selector:
+        select:
+          translation_key: priority
+          options: [low, normal, high, critical]
+    to:
+      example: marek
+      selector:
+        text:
+          multiple: true
+    tag:
+      example: benzin
+      selector:
+        text:
+    data:
+      selector:
+        object:

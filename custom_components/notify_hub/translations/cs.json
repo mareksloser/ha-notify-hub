@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notify Hub",
+        "description": "Po přidání se v postranním menu objeví panel Notify Hub, kde nastavíš příjemce, zařízení a témata."
+      }
+    },
+    "abort": {
+      "already_configured": "Notify Hub už je nastavený.",
+      "single_instance_allowed": "Notify Hub už je nastavený."
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "low": "nízká",
+        "normal": "běžná",
+        "high": "vysoká",
+        "critical": "kritická"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Odeslat zprávu",
+      "description": "Pošle zprávu přes Notify Hub – kam dorazí, určují pravidla v panelu.",
+      "fields": {
+        "message": {
+          "name": "Zpráva",
+          "description": "Text zprávy."
+        },
+        "title": {
+          "name": "Titulek",
+          "description": "Titulek notifikace."
+        },
+        "topic": {
+          "name": "Téma",
+          "description": "ID tématu z panelu (např. benzin)."
+        },
+        "priority": {
+          "name": "Priorita",
+          "description": "Přebije prioritu tématu."
+        },
+        "to": {
+          "name": "Komu",
+          "description": "ID příjemců – zpráva půjde jen jim."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "Nová zpráva se stejným tagem nahradí starou; omezení četnosti se počítá zvlášť pro každý tag."
+        },
+        "data": {
+          "name": "Data",
+          "description": "Data pro companion app (actions, url, image…), sloučí se s nastavením priority."
+        }
+      }
+    }
+  }
+}

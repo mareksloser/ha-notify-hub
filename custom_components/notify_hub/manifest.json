@@ -1,0 +1,14 @@
+{
+  "domain": "notify_hub",
+  "name": "Notify Hub",
+  "codeowners": ["@mareksloser"],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "panel_custom", "websocket_api", "notify"],
+  "documentation": "https://github.com/mareksloser/ha-notify-hub",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/mareksloser/ha-notify-hub/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

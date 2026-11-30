@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notify Hub",
+        "description": "After adding, a Notify Hub panel appears in the sidebar where you set up recipients, devices and topics."
+      }
+    },
+    "abort": {
+      "already_configured": "Notify Hub is already configured.",
+      "single_instance_allowed": "Notify Hub is already configured."
+    }
+  },
+  "selector": {
+    "priority": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "critical": "Critical"
+      }
+    }
+  },
+  "services": {
+    "send": {
+      "name": "Send message",
+      "description": "Sends a message through Notify Hub; routing is configured in the panel.",
+      "fields": {
+        "message": {
+          "name": "Message",
+          "description": "Message text."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Notification title."
+        },
+        "topic": {
+          "name": "Topic",
+          "description": "Topic id from the panel (e.g. benzin)."
+        },
+        "priority": {
+          "name": "Priority",
+          "description": "Overrides the topic priority."
+        },
+        "to": {
+          "name": "To",
+          "description": "Recipient ids – send only to them."
+        },
+        "tag": {
+          "name": "Tag",
+          "description": "A new message with the same tag replaces the old one; throttling is per tag."
+        },
+        "data": {
+          "name": "Data",
+          "description": "Extra companion-app data (actions, url, image…), merged with the priority settings."
+        }
+      }
+    }
+  }
+}
